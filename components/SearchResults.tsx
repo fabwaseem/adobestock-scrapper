@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { SearchResult, SearchParams, SearchResponse } from "../types";
 
 interface SearchResultsProps {
@@ -15,6 +16,7 @@ export default function SearchResults({ searchParams }: SearchResultsProps) {
   const [totalPages, setTotalPages] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [postfix, setPostfix] = useState("");
 
   const fetchResults = async (searchParams: SearchParams) => {
     setIsLoading(true);
@@ -39,7 +41,7 @@ export default function SearchResults({ searchParams }: SearchResultsProps) {
         }))
       );
       setTotalItems(data.total);
-      setTotalPages(data.num_pages)
+      setTotalPages(data.num_pages);
       setCurrentPage(searchParams.page);
     } catch (error) {
       setError("An error occurred while fetching results");
@@ -56,7 +58,9 @@ export default function SearchResults({ searchParams }: SearchResultsProps) {
   }, [searchParams]);
 
   const handleDownload = () => {
-    const titles = results.map((result) => result.title).join("\n");
+    const titles = results
+      .map((result) => `${result.title} ${postfix}`)
+      .join("\n");
     const blob = new Blob([titles], { type: "text/plain" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -84,7 +88,16 @@ export default function SearchResults({ searchParams }: SearchResultsProps) {
     <div className="mt-8">
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-2xl font-bold">Search Results</h2>
-        <Button onClick={handleDownload}>Download Titles</Button>
+        <div className="flex items-center space-x-2">
+          <Input
+            type="text"
+            placeholder="Enter postfix"
+            value={postfix}
+            onChange={(e) => setPostfix(e.target.value)}
+            className="w-40"
+          />
+          <Button onClick={handleDownload}>Download Titles</Button>
+        </div>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {results.map((result) => (
@@ -94,7 +107,9 @@ export default function SearchResults({ searchParams }: SearchResultsProps) {
               alt={result.title}
               className="w-full h-40 object-cover mb-2"
             />
-            <p className="text-sm">{result.title}</p>
+            <p className="text-sm">
+              {result.title}
+            </p>
           </div>
         ))}
       </div>

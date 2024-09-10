@@ -64,16 +64,6 @@ export default function SearchForm({
           </div>
         ))}
       </div>
-      <div className="flex items-center space-x-2">
-        <Checkbox
-          id="safeSearch"
-          checked={searchParams.safeSearch}
-          onCheckedChange={(checked) =>
-            setSearchParams({ ...searchParams, safeSearch: !!checked })
-          }
-        />
-        <label htmlFor="safeSearch">Safe Search</label>
-      </div>
     </div>
   );
 }
