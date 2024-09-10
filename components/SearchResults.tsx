@@ -33,16 +33,32 @@ export default function SearchResults({ searchParams }: SearchResultsProps) {
         throw new Error("Failed to fetch data");
       }
       const data: SearchResponse = await response.json();
-      setResults(
-        Object.values(data.items).map((item) => ({
+      // setResults(
+      //   Object.values(data.items).map((item) => ({
+      //     id: item.id32,
+      //     title: item.title,
+      //     thumbnailUrl: item.thumbnail_url,
+      //   }))
+      // );
+      setResults((prev) => [
+        ...prev,
+        ...Object.values(data.items).map((item) => ({
           id: item.id32,
           title: item.title,
           thumbnailUrl: item.thumbnail_url,
-        }))
-      );
+        })),
+      ]);
       setTotalItems(data.total);
       setTotalPages(data.num_pages);
       setCurrentPage(searchParams.page);
+      // auto fetch next page if current page is less than total pages
+      if (searchParams.page < data.num_pages) {
+        const newSearchParams = {
+          ...searchParams,
+          page: searchParams.page + 1,
+        };
+        fetchResults(newSearchParams);
+      }
     } catch (error) {
       setError("An error occurred while fetching results");
       console.error("Error fetching results:", error);
@@ -107,9 +123,7 @@ export default function SearchResults({ searchParams }: SearchResultsProps) {
               alt={result.title}
               className="w-full h-40 object-cover mb-2"
             />
-            <p className="text-sm">
-              {result.title}
-            </p>
+            <p className="text-sm">{result.title}</p>
           </div>
         ))}
       </div>
