@@ -4,9 +4,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { SearchParams, SearchResponse, SearchResult } from "../types";
-import SuggestedSearches from "./SuggestedSearches";
 import { Button } from "./ui/button";
 import { ScrollArea } from "./ui/scroll-area";
+import { Card, CardContent } from "./ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
+import { Progress } from "./ui/progress";
+import { toast } from "sonner";
 
 export default function SearchForm() {
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -33,7 +36,7 @@ export default function SearchForm() {
 
   const handleSubmit = async () => {
     if (!searchParams.query) {
-      alert("Please enter a search query");
+      toast.error("Please enter a search query");
       return;
     }
 
@@ -47,15 +50,15 @@ export default function SearchForm() {
 
       const promises = Array.from({ length: pages }).map(async (_, index) => {
         const newSearchParams = { ...searchParams, page: index + 1 };
-        const results = await fetchResults(newSearchParams);
-        return results;
+        return await fetchResults(newSearchParams);
       });
 
       const allResults = await Promise.all(promises);
       setResults(allResults.flat());
-      alert("Search completed");
+      toast.success("Search completed successfully");
     } catch (error) {
       console.error("Error in handleSubmit:", error);
+      toast.error("Failed to fetch results");
     } finally {
       setIsLoading(false);
     }
@@ -127,101 +130,126 @@ export default function SearchForm() {
   };
 
   return (
-    <>
-      <div className="space-y-4">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSubmit();
-          }}
-          className="flex gap-2 w-full"
-        >
-          <Input
-            type="text"
-            placeholder="Search query"
-            value={searchParams.query}
-            onChange={(e) =>
-              setSearchParams({ ...searchParams, query: e.target.value })
-            }
-          />
-          <Input
-            type="number"
-            placeholder="Pages"
-            value={pages}
-            onChange={(e) => setPages(parseInt(e.target.value))}
-          />
-          <Button>Start</Button>
-        </form>
+    <div className="space-y-6">
+      <Card className="bg-card border-border shadow-lg">
+        <CardContent className="p-6 ">
+          <Tabs defaultValue="search" className="space-y-4">
+            <TabsList className="bg-zinc-800/50 border border-zinc-800 p-1">
+              <TabsTrigger 
+                value="search" 
+                className="data-[state=active]:bg-white/10 data-[state=active]:text-white data-[state=inactive]:text-zinc-400 transition-all"
+              >
+                Search
+              </TabsTrigger>
+              <TabsTrigger 
+                value="options"
+                className="data-[state=active]:bg-white/10 data-[state=active]:text-white data-[state=inactive]:text-zinc-400 transition-all"
+              >
+                Options
+              </TabsTrigger>
+            </TabsList>
 
-        <div className="flex flex-wrap gap-4">
-          {Object.entries(searchParams.contentType).map(([key, value]) => (
-            <div key={key} className="flex items-center space-x-2">
-              <Checkbox
-                id={key}
-                checked={value}
-                onCheckedChange={(checked) =>
-                  setSearchParams({
-                    ...searchParams,
-                    contentType: {
-                      ...searchParams.contentType,
-                      [key]: checked as boolean,
-                    },
-                  })
-                }
-              />
-              <label htmlFor={key} className="capitalize">
-                {key}
-              </label>
-            </div>
-          ))}
-        </div>
-      </div>
-      <SuggestedSearches
-        query={searchParams.query}
-        onSuggestionClick={(suggestion) => {
-          setSearchParams({ ...searchParams, query: suggestion });
-          handleSubmit();
-        }}
-      />
+            <TabsContent value="search" className="space-y-4">
+              <div className="flex gap-3">
+                <Input
+                  placeholder="Enter search query..."
+                  value={searchParams.query}
+                  onChange={(e) =>
+                    setSearchParams({ ...searchParams, query: e.target.value })
+                  }
+                  className="flex-1 bg-background border-input"
+                />
+                <Input
+                  type="number"
+                  placeholder="Pages"
+                  value={pages}
+                  onChange={(e) => setPages(parseInt(e.target.value))}
+                  className="w-24 bg-background border-input"
+                />
+                <Button
+                  onClick={handleSubmit}
+                  disabled={isLoading}
+                  variant="default"
+                >
+                  {isLoading ? "Searching..." : "Search"}
+                </Button>
+              </div>
 
-      {isLoading && <p>Loading...</p>}
+              {isLoading && <Progress value={30} className="w-full" />}
+            </TabsContent>
+
+            <TabsContent value="options">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                {Object.entries(searchParams.contentType).map(
+                  ([key, value]) => (
+                    <div key={key} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={key}
+                        checked={value}
+                        onCheckedChange={(checked) =>
+                          setSearchParams({
+                            ...searchParams,
+                            contentType: {
+                              ...searchParams.contentType,
+                              [key]: checked as boolean,
+                            },
+                          })
+                        }
+                      />
+                      <label htmlFor={key} className="capitalize text-sm">
+                        {key}
+                      </label>
+                    </div>
+                  )
+                )}
+              </div>
+            </TabsContent>
+          </Tabs>
+        </CardContent>
+      </Card>
 
       {results.length > 0 && !isLoading && (
-        <div className="mt-4">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-2xl font-bold">Search Results</h2>
-            <div className="flex items-center space-x-2">
-              <Input
-                type="text"
-                placeholder="Enter suffix"
-                value={postfix}
-                onChange={(e) => setPostfix(e.target.value)}
-                className="w-40"
-              />
-              <Button onClick={handleDownload}>Download Titles</Button>
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex justify-between items-center mb-4">
+              <div>
+                <h2 className="text-2xl font-semibold">Search Results</h2>
+                <p className="text-sm text-muted-foreground">
+                  Found {totalItems} results across {totalPages} pages
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Input
+                  placeholder="Add suffix..."
+                  value={postfix}
+                  onChange={(e) => setPostfix(e.target.value)}
+                  className="w-40"
+                />
+                <Button onClick={handleDownload} variant="outline">
+                  Download Titles
+                </Button>
+              </div>
             </div>
-          </div>
-          <ScrollArea viewportClassname="max-h-[67vh] px-5">
-            <div className="mb-2 flex justify-between items-center">
-              <p>
-                Fetched {results.length} of {totalItems} results on {totalPages}{" "}
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {results.map((result) => (
-                <div key={result.id} className="border rounded-lg p-4">
-                  <img
-                    src={result.thumbnailUrl}
-                    alt={result.title}
-                    className="w-full h-40 object-cover mb-2"
-                  />
-                  <p className="text-sm">{result.title}</p>
-                </div>
-              ))}
-            </div>
-          </ScrollArea>
-        </div>
+
+            <ScrollArea className="h-[600px]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                {results.map((result) => (
+                  <Card key={result.id} className="overflow-hidden">
+                    <img
+                      src={result.thumbnailUrl}
+                      alt={result.title}
+                      className="w-full h-40 object-cover"
+                    />
+                    <CardContent className="p-3">
+                      <p className="text-sm line-clamp-2">{result.title}</p>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </ScrollArea>
+          </CardContent>
+        </Card>
       )}
-    </>
+    </div>
   );
 }
